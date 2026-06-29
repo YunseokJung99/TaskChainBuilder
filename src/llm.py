@@ -153,7 +153,7 @@ def generate_chain(
         from google.genai import types
 
         client = genai.Client(api_key=_api_key())
-        model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+        model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
         user_prompt = USER_PROMPT_TEMPLATE.format(
             project_goal=project_goal,
             concept_summary=concept_summary,
