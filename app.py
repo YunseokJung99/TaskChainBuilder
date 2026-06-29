@@ -8,6 +8,8 @@ Streamlit 웹앱 진입점.
 
 from __future__ import annotations
 
+import os
+
 import streamlit as st
 
 # .env 로드 (있으면)
@@ -15,6 +17,15 @@ try:
     from dotenv import load_dotenv
 
     load_dotenv()
+except Exception:
+    pass
+
+# Streamlit Cloud의 Secrets(st.secrets)를 환경변수로 연결한다.
+# (llm.py는 os.getenv로 키를 읽으므로, 배포 환경에서도 키가 인식되게 한다.)
+try:
+    for _k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GEMINI_MODEL"):
+        if _k in st.secrets and not os.getenv(_k):
+            os.environ[_k] = str(st.secrets[_k])
 except Exception:
     pass
 
