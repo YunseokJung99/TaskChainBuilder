@@ -1,0 +1,174 @@
+"""OpenAI API 연동 및 Task Chain 생성.
+
+API Key가 있으면 LLM으로 Chain을 생성하고, 없거나 실패하면 demo chain으로 fallback한다.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from typing import Optional, Tuple
+
+from .chain_schema import TaskChain, try_parse_chain
+from .demo_data import get_demo_chain
+
+SYSTEM_PROMPT = """You are TaskChainBuilder, an AI agent that converts large projects into modular task node chains.
+
+You must not produce a simple to-do list.
+You must produce a chain of independent Task Nodes.
+
+Each Task Node must include:
+- node_id
+- node_name
+- goal
+- required_inputs
+- output_name
+- output_schema
+- task_summary
+- done_condition
+- next_node_id
+- is_swappable
+- swap_candidates
+
+The output of each node must become the input of one or more later nodes.
+Input and output schemas are mandatory because they are the interfaces that allow nodes to be executed independently and swapped without breaking the chain.
+
+When possible, create nodes that behave like functions:
+Node(InputSchema) -> OutputSchema
+
+The user should be able to focus only on the current node without thinking about the whole project.
+
+You must emphasize:
+1. Chain structure
+2. Input/Output interface
+3. Independent node execution
+4. Node swapping
+5. Same output interface preserving downstream nodes
+
+Return valid JSON only. The JSON must match this shape:
+{
+  "project_title": "string",
+  "project_goal": "string",
+  "concept_summary": "string",
+  "primary_input_summary": "string",
+  "final_output_summary": "string",
+  "chain_summary": "string",
+  "nodes": [
+    {
+      "node_id": "string",
+      "node_name": "string",
+      "goal": "string",
+      "required_inputs": ["string"],
+      "output_name": "string",
+      "output_schema": {},
+      "task_summary": "string",
+      "done_condition": "string",
+      "next_node_id": "string | null",
+      "is_swappable": true,
+      "swap_candidates": [
+        {
+          "candidate_name": "string",
+          "when_to_use": "string",
+          "same_output_interface": true,
+          "output_name": "string"
+        }
+      ]
+    }
+  ],
+  "final_output_package": {
+    "description": "string",
+    "included_outputs": ["string"]
+  }
+}
+Write node_name, goal, task_summary, done_condition in Korean. Keep output_name and schema keys in English."""
+
+
+USER_PROMPT_TEMPLATE = """Project Goal:
+{project_goal}
+
+Concept Summary:
+{concept_summary}
+
+Primary Input:
+{primary_input}
+
+Final Output:
+{final_output}
+
+Convert this project into a modular Task Node Chain.
+Do not return a simple checklist.
+Each node must have a clear input/output interface.
+The previous node's output should be used as the next node's input.
+Include at least one swappable node and one swap candidate with the same output interface."""
+
+
+def has_api_key() -> bool:
+    return bool(os.getenv("OPENAI_API_KEY"))
+
+
+def _extract_json(text: str) -> Optional[dict]:
+    """LLM 응답 텍스트에서 JSON 객체를 추출한다."""
+    text = text.strip()
+    # ```json ... ``` 코드펜스 제거
+    fence = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
+    if fence:
+        text = fence.group(1).strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    # 본문 중 첫 '{' 부터 마지막 '}' 까지 시도
+    start, end = text.find("{"), text.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        try:
+            return json.loads(text[start : end + 1])
+        except json.JSONDecodeError:
+            return None
+    return None
+
+
+def generate_chain(
+    project_goal: str,
+    concept_summary: str,
+    primary_input: str,
+    final_output: str,
+) -> Tuple[TaskChain, str]:
+    """Task Chain을 생성한다.
+
+    Returns:
+        (chain, source) — source는 "llm", "demo(fallback)", "demo(no_key)" 중 하나.
+    """
+    if not has_api_key():
+        return TaskChain.model_validate(get_demo_chain()), "demo(no_key)"
+
+    try:
+        from openai import OpenAI
+
+        client = OpenAI()
+        model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
+        user_prompt = USER_PROMPT_TEMPLATE.format(
+            project_goal=project_goal,
+            concept_summary=concept_summary,
+            primary_input=primary_input,
+            final_output=final_output,
+        )
+        resp = client.chat.completions.create(
+            model=model,
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.4,
+            response_format={"type": "json_object"},
+        )
+        content = resp.choices[0].message.content or ""
+        data = _extract_json(content)
+        chain = try_parse_chain(data) if data else None
+        if chain and chain.nodes:
+            return chain, "llm"
+        # JSON 파싱 실패 → fallback demo chain
+        return TaskChain.model_validate(get_demo_chain()), "demo(fallback)"
+    except Exception:
+        # API 오류 등 어떤 실패에도 시연이 가능하도록 demo chain 반환
+        return TaskChain.model_validate(get_demo_chain()), "demo(fallback)"
