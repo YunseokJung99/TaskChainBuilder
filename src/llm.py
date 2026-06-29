@@ -82,8 +82,12 @@ Return valid JSON only. The JSON must match this shape:
     "included_outputs": ["string"]
   }
 }
-Write node_name, goal, task_summary, done_condition in Korean. Keep output_name and schema keys in English.
-Include at least one swappable node (is_swappable=true) with one swap_candidate that has the same output interface."""
+IMPORTANT — write for NON-DEVELOPERS (projects may be everyday work tasks, not only coding):
+- Write EVERYTHING in natural Korean: node_name, goal, task_summary, done_condition, AND output_name.
+- output_name must be a short, human-friendly Korean noun phrase (e.g. "리스크 목록", "집주인 연락 문구"). NEVER use English snake_case or CamelCase like "contract_summary_and_key_info" or "RiskRegister".
+- output_schema must be a FLAT object: each key is a Korean field label, each value is a short plain-Korean description of that field's content/format. Do NOT use developer type tokens like "string"/"number"/"boolean". Use everyday Korean such as "날짜", "금액(숫자)", "텍스트", "목록", "예 / 아니오", or "목록 — 각 항목마다 ...포함". No nested objects.
+- required_inputs should reuse the EXACT Korean output_name of the previous node(s) when a node depends on an earlier node's result, so the chain connection is visible.
+Include at least one swappable node (is_swappable=true) with one swap_candidate that has the same output_name (same interface)."""
 
 
 USER_PROMPT_TEMPLATE = """Project Goal:

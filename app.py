@@ -226,13 +226,17 @@ if chain is not None:
             if st.session_state.swap_before
             else (target.node_name, target.output_name)
         )
+        repl_preview = get_cleaning_plan_node()
         cprev, cnext = st.columns(2)
         with cprev:
             st.markdown("**Before**")
-            st.markdown(f"`N6` {before_name}  \nOutput Interface: `{before_out}`")
+            st.markdown(f"`N6` {before_name}  \n결과물(Output): **{before_out}**")
         with cnext:
             st.markdown("**After**")
-            st.markdown("`N6` CleaningPlanNode  \nOutput Interface: `SetupTaskBlock`")
+            st.markdown(
+                f"`N6` {repl_preview['node_name']}  \n"
+                f"결과물(Output): **{repl_preview['output_name']}**"
+            )
 
         if not st.session_state.swapped and st.button(
             "🔄 Node 교체 예시 실행", use_container_width=True

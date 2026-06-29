@@ -129,6 +129,28 @@ def render_chain_overview(chain: TaskChain) -> None:
     )
 
 
+def _render_output_fields(schema: dict) -> None:
+    """Output 구성을 비개발자도 읽을 수 있는 항목 리스트로 보여준다.
+
+    schema는 {항목명: 형식 설명} 평평한 dict를 기대한다.
+    혹시 중첩 구조(LLM이 그렇게 줄 경우)면 보기 좋게 풀어서 표시한다.
+    원본(JSON)은 접이식으로 따로 제공한다.
+    """
+    if not schema:
+        st.caption("형식 정보 없음")
+        return
+
+    for key, val in schema.items():
+        if isinstance(val, (dict, list)):
+            desc = json.dumps(val, ensure_ascii=False)
+        else:
+            desc = str(val)
+        st.markdown(f"- **{key}** — {desc}")
+
+    with st.expander("개발자용 원본(JSON) 보기"):
+        st.code(json.dumps(schema, ensure_ascii=False, indent=2), language="json")
+
+
 def render_node_detail(node: TaskNode) -> None:
     """선택된 Node의 상세 정보 패널."""
     badge = " 🔄" if node.is_swappable else ""
@@ -138,17 +160,17 @@ def render_node_detail(node: TaskNode) -> None:
 
     c1, c2 = st.columns(2)
     with c1:
-        st.markdown("**📥 Required Input**")
+        st.markdown("**📥 필요한 입력 (Required Input)**")
         if node.required_inputs:
             for r in node.required_inputs:
-                st.markdown(f"- `{r}`")
+                st.markdown(f"- {r}")
         else:
             st.caption("없음")
     with c2:
-        st.markdown(f"**📤 Output**  \n`{node.output_name}`")
+        st.markdown(f"**📤 결과물 (Output)**  \n**{node.output_name}**")
 
-    st.markdown("**🧩 Output Schema**")
-    st.code(json.dumps(node.output_schema, ensure_ascii=False, indent=2), language="json")
+    st.markdown("**📦 결과물 구성 (이 Node가 만들어내는 항목)**")
+    _render_output_fields(node.output_schema)
 
     st.markdown(f"**📝 Task Summary**  \n{node.task_summary}")
     st.markdown(f"**✔️ Done Condition**  \n{node.done_condition}")
