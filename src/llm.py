@@ -1,6 +1,7 @@
-"""OpenAI API 연동 및 Task Chain 생성.
+"""Google Gemini API 연동 및 Task Chain 생성.
 
-API Key가 있으면 LLM으로 Chain을 생성하고, 없거나 실패하면 demo chain으로 fallback한다.
+GEMINI_API_KEY가 있으면 Gemini로 Chain을 생성하고, 없거나 실패하면 demo chain으로 fallback한다.
+(OpenAI 버전 백업: backup/llm_openai.py)
 """
 
 from __future__ import annotations
@@ -81,7 +82,8 @@ Return valid JSON only. The JSON must match this shape:
     "included_outputs": ["string"]
   }
 }
-Write node_name, goal, task_summary, done_condition in Korean. Keep output_name and schema keys in English."""
+Write node_name, goal, task_summary, done_condition in Korean. Keep output_name and schema keys in English.
+Include at least one swappable node (is_swappable=true) with one swap_candidate that has the same output interface."""
 
 
 USER_PROMPT_TEMPLATE = """Project Goal:
@@ -103,12 +105,16 @@ The previous node's output should be used as the next node's input.
 Include at least one swappable node and one swap candidate with the same output interface."""
 
 
+def _api_key() -> str:
+    return os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
+
+
 def has_api_key() -> bool:
-    return bool(os.getenv("OPENAI_API_KEY"))
+    return bool(_api_key())
 
 
 def _extract_json(text: str) -> Optional[dict]:
-    """LLM 응답 텍스트에서 JSON 객체를 추출한다."""
+    """모델 응답 텍스트에서 JSON 객체를 추출한다."""
     text = text.strip()
     # ```json ... ``` 코드펜스 제거
     fence = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
@@ -143,26 +149,27 @@ def generate_chain(
         return TaskChain.model_validate(get_demo_chain()), "demo(no_key)"
 
     try:
-        from openai import OpenAI
+        from google import genai
+        from google.genai import types
 
-        client = OpenAI()
-        model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
+        client = genai.Client(api_key=_api_key())
+        model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
         user_prompt = USER_PROMPT_TEMPLATE.format(
             project_goal=project_goal,
             concept_summary=concept_summary,
             primary_input=primary_input,
             final_output=final_output,
         )
-        resp = client.chat.completions.create(
+        resp = client.models.generate_content(
             model=model,
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": user_prompt},
-            ],
-            temperature=0.4,
-            response_format={"type": "json_object"},
+            contents=user_prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                response_mime_type="application/json",
+                temperature=0.4,
+            ),
         )
-        content = resp.choices[0].message.content or ""
+        content = resp.text or ""
         data = _extract_json(content)
         chain = try_parse_chain(data) if data else None
         if chain and chain.nodes:

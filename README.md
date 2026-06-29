@@ -66,11 +66,13 @@ streamlit run app.py
 **API Key가 없어도 Demo mode로 전체 시연이 가능합니다.**
 "첫 자취방 입주 예시 불러오기" → "Task Chain 생성하기" → "Node 교체 예시 실행" 순서로 동작합니다.
 
+Gemini 무료 API 키 발급: https://aistudio.google.com/apikey
+
 `.env` 예시:
 
 ```
-OPENAI_API_KEY=your_api_key_here
-OPENAI_MODEL=gpt-4.1-mini
+GEMINI_API_KEY=your_api_key_here
+GEMINI_MODEL=gemini-2.0-flash
 ```
 
 ---
@@ -81,7 +83,7 @@ OPENAI_MODEL=gpt-4.1-mini
 
 1. 이 폴더를 GitHub public repository에 push
 2. https://share.streamlit.io 에서 repo 연결, main file: `app.py`
-3. (선택) Settings → Secrets 에 `OPENAI_API_KEY` 등록 — 없어도 Demo mode 동작
+3. (선택) Settings → Secrets 에 `GEMINI_API_KEY` 등록 — 없어도 Demo mode 동작
 4. 배포된 URL을 과제로 제출 (외부에서 접속 가능)
 
 대안: Hugging Face Spaces, Render, Railway.

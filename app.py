@@ -88,7 +88,7 @@ with st.sidebar:
     )
     st.divider()
     if has_api_key():
-        st.success("OpenAI API 연결됨 — 실시간 생성 모드")
+        st.success("Gemini API 연결됨 — 실시간 생성 모드")
     else:
         st.info("Demo mode — API Key 없이도 시연 가능합니다.")
 
@@ -157,7 +157,7 @@ if chain is not None:
 
     src = st.session_state.source
     if src == "llm":
-        st.success("✅ OpenAI API로 Task Chain을 생성했습니다.")
+        st.success("✅ Gemini API로 Task Chain을 생성했습니다.")
     elif src == "demo(no_key)":
         st.info("✅ Demo mode로 Task Chain을 생성했습니다. (API Key 없이 시연 가능)")
     elif src == "demo(fallback)":
@@ -247,4 +247,4 @@ else:
     )
 
 st.divider()
-st.caption("TaskChainBuilder · AI Agent EXPO 제출용 MVP · Streamlit + OpenAI (Demo mode 지원)")
+st.caption("TaskChainBuilder · AI Agent EXPO 제출용 MVP · Streamlit + Gemini (Demo mode 지원)")
