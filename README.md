@@ -35,7 +35,7 @@ Input/Output Schema는 Node들을 연결하는 **인터페이스**입니다. 이
 
 ---
 
-## 대표 시연 시나리오 — "첫 자취방 입주 프로젝트"
+## 대표 시나리오 — "첫 자취방 입주 프로젝트"
 
 혼자 사는 사회초년생이 첫 자취방에 입주할 때, 계약 확인 → 하자 점검 → 집주인 연락 → 인터넷/공과금 세팅 → 입주 당일 실행까지 여러 단계가 연결되어 있습니다. TaskChainBuilder는 이를 7개 Node Chain으로 변환합니다.
 
@@ -77,19 +77,6 @@ GEMINI_MODEL=gemini-2.0-flash
 
 ---
 
-## 배포 (외부 URL)
-
-가장 간단한 방법은 **Streamlit Community Cloud** 입니다.
-
-1. 이 폴더를 GitHub public repository에 push
-2. https://share.streamlit.io 에서 repo 연결, main file: `app.py`
-3. (선택) Settings → Secrets 에 `GEMINI_API_KEY` 등록 — 없어도 Demo mode 동작
-4. 배포된 URL을 과제로 제출 (외부에서 접속 가능)
-
-대안: Hugging Face Spaces, Render, Railway.
-
----
-
 ## 프로젝트 구조
 
 ```
@@ -109,20 +96,6 @@ taskchain-builder/
 
 ---
 
-## 과제 제출 참고 — AS-IS / TO-BE
-
-### AS-IS
-혼자 사는 사회초년생은 첫 자취방 입주처럼 여러 단계가 연결된 큰 프로젝트를 혼자 처리해야 한다. 기존 체크리스트나 일정관리 도구는 해야 할 일을 나열해주지만, 각 작업의 입력·출력·완료 기준이 명확하지 않아 사용자가 여전히 전체 흐름을 머릿속으로 관리해야 한다. 또한 개인 상황이 바뀌면 기존 계획 전체를 다시 수정해야 해 부담이 크다.
-
-### TO-BE
-TaskChainBuilder는 사용자가 입력한 목표, 컨셉 요약, Primary Input, Final Output을 바탕으로 프로젝트를 독립적인 Task Node들의 Chain으로 변환한다. 각 Node는 Goal, Required Input, Output Schema, Task Summary, Done Condition을 포함하며, 이전 Node의 Output이 다음 Node의 Input으로 연결된다. 사용자는 현재 Node 하나에만 집중하면 되고, 상황 변화가 생기면 특정 Node만 추가·삭제·교체해 전체 Chain을 유연하게 재구성할 수 있다.
-
-### 예상 효과
-- 프로젝트 초기 구조화 시간: 60분 → 10분
-- 첫 실행 단계 도출 시간: 30분 → 3분
-- 계획 수정 범위: 전체 재작성 → 특정 Node 교체
-- 사용자가 동시에 고려해야 하는 작업 수: 전체 프로젝트 N개 → 현재 Node 1개
-- 누락된 준비 항목 확인 시간: 40분 → 10분
 
 ---
 
