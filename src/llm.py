@@ -145,12 +145,19 @@ def generate_chain(
     concept_summary: str,
     primary_input: str,
     final_output: str,
+    force_demo: bool = False,
 ) -> Tuple[TaskChain, str]:
     """Task Chain을 생성한다.
 
+    Args:
+        force_demo: True면 API 키가 있어도 고정 demo chain을 반환한다.
+
     Returns:
-        (chain, source) — source는 "llm", "demo(fallback)", "demo(no_key)" 중 하나.
+        (chain, source) — source는 "llm", "demo(forced)", "demo(fallback)",
+        "demo(no_key)" 중 하나.
     """
+    if force_demo:
+        return TaskChain.model_validate(get_demo_chain()), "demo(forced)"
     if not has_api_key():
         return TaskChain.model_validate(get_demo_chain()), "demo(no_key)"
 

@@ -104,6 +104,11 @@ with st.sidebar:
         st.success("Gemini API 연결됨 — 실시간 생성 모드")
     else:
         st.info("Demo mode — API Key 없이도 사용 가능합니다.")
+    force_demo = st.checkbox(
+        "🧪 Demo 모드로 보기 (고정 예시)",
+        value=not has_api_key(),
+        help="체크하면 API 키가 있어도 미리 정의된 예시(사내 워크숍)로 동작합니다.",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -151,6 +156,7 @@ if generate:
                 st.session_state.concept_summary,
                 st.session_state.primary_input,
                 st.session_state.final_output,
+                force_demo=force_demo,
             )
         st.session_state.chain = chain
         st.session_state.source = source
@@ -174,6 +180,8 @@ if chain is not None:
     src = st.session_state.source
     if src == "llm":
         st.success("✅ Gemini API로 Task Chain을 생성했습니다.")
+    elif src == "demo(forced)":
+        st.info("🧪 Demo 모드 — 고정 예시(사내 워크숍)로 생성했습니다.")
     elif src == "demo(no_key)":
         st.info("✅ Demo mode로 Task Chain을 생성했습니다. (API Key 없이 사용 가능)")
     elif src == "demo(fallback)":
