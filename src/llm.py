@@ -183,5 +183,5 @@ def generate_chain(
         # JSON 파싱 실패 → fallback demo chain
         return TaskChain.model_validate(get_demo_chain()), "demo(fallback)"
     except Exception:
-        # API 오류 등 어떤 실패에도 시연이 가능하도록 demo chain 반환
+        # API 오류 등 어떤 실패에도 정상 동작하도록 demo chain 반환
         return TaskChain.model_validate(get_demo_chain()), "demo(fallback)"

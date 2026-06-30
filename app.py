@@ -3,7 +3,7 @@
 Streamlit 웹앱 진입점.
 - 메인 화면: 4개 입력 + 예시 불러오기 + Task Chain 생성
 - 동작 화면: 생성된 Chain 시각화 + Node 상세 + Node 교체 예시
-- Demo mode: API Key가 없어도 7개 Node Chain으로 시연 가능
+- Demo mode: API Key가 없어도 기본 demo chain으로 동작 가능
 """
 
 from __future__ import annotations
@@ -103,7 +103,7 @@ with st.sidebar:
     if has_api_key():
         st.success("Gemini API 연결됨 — 실시간 생성 모드")
     else:
-        st.info("Demo mode — API Key 없이도 시연 가능합니다.")
+        st.info("Demo mode — API Key 없이도 사용 가능합니다.")
 
 
 # ---------------------------------------------------------------------------
@@ -175,9 +175,9 @@ if chain is not None:
     if src == "llm":
         st.success("✅ Gemini API로 Task Chain을 생성했습니다.")
     elif src == "demo(no_key)":
-        st.info("✅ Demo mode로 Task Chain을 생성했습니다. (API Key 없이 시연 가능)")
+        st.info("✅ Demo mode로 Task Chain을 생성했습니다. (API Key 없이 사용 가능)")
     elif src == "demo(fallback)":
-        st.warning("⚠️ API 응답 처리에 실패하여 fallback demo chain을 표시합니다. (시연 정상 진행 가능)")
+        st.warning("⚠️ API 응답 처리에 실패하여 fallback demo chain을 표시합니다. (정상 진행 가능)")
 
     st.markdown("### 2️⃣ 생성된 Task Node Chain")
 

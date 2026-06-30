@@ -1,7 +1,7 @@
 """Demo mode 데이터.
 
-API Key가 없거나 LLM 호출이 실패해도 과제 시연이 가능하도록
-대표 시연 예시("사내 팀 워크숍 기획")의 Task Node Chain을 미리 정의한다.
+API Key가 없거나 LLM 호출이 실패해도 정상 동작하도록
+대표 예시("사내 팀 워크숍 기획")의 Task Node Chain을 미리 정의한다.
 
 설계 원칙(일반 사용자 친화):
 - output_name 은 사람이 바로 이해하는 한국어 명사구로 쓴다. (영어 snake_case 금지)
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any, Dict
 
-# 메인 화면 "예시 불러오기" 버튼이 채우는 입력값 (대표 시연: 사내 팀 워크숍 기획)
+# 메인 화면 "예시 불러오기" 버튼이 채우는 입력값 (대표 예시: 사내 팀 워크숍 기획)
 EXAMPLE_INPUT: Dict[str, str] = {
     "project_goal": (
         "사내 팀 워크숍 1회를 기획부터 실행 준비까지 완성한다. 각 단계 산출물을 명확히 "
