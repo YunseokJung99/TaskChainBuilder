@@ -29,8 +29,8 @@ try:
 except Exception:
     pass
 
-from src.chain_schema import TaskChain, TaskNode
-from src.demo_data import EXAMPLE_INPUT, get_cleaning_plan_node
+from src.chain_schema import SwapCandidate, TaskChain, TaskNode
+from src.demo_data import EXAMPLE_INPUT
 from src.llm import generate_chain, has_api_key
 from src.render import (
     inject_css,
@@ -59,8 +59,10 @@ def _init_state() -> None:
         "chain": None,          # TaskChain | None
         "source": None,         # 생성 출처 라벨
         "selected_node": None,  # node_id
-        "swapped": False,       # N6 교체 적용 여부
+        "swapped": False,       # 교체 적용 여부
         "swap_before": None,    # 교체 전 (name, output) 스냅샷
+        "swap_after": None,     # 교체 후 (name, output) 스냅샷
+        "swap_situation": None,  # 교체를 부른 상황 설명
         "swap_impact": None,    # 교체 영향 설명 텍스트
         "pending_select": None,  # 다음 run에서 적용할 selectbox 선택값
     }
@@ -82,7 +84,7 @@ def load_example() -> None:
 # Sidebar
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.header("ℹ️ TaskChainBuilder")
+    st.header("🔗 TaskChainBuilder")
     st.markdown(
         "큰 프로젝트를 **독립적인 Task Node들의 Chain**으로 변환합니다.\n\n"
         "각 Node는 `Goal`, `Required Input`, `Output Schema`, `Done Condition`을 "
@@ -93,7 +95,7 @@ with st.sidebar:
     st.markdown(
         "1. 프로젝트 목표 입력\n"
         "2. 배경/맥락 입력\n"
-        "3. 가진 자료·조건 입력\n"
+        "3. 입력 자료·조건 입력\n"
         "4. 원하는 최종 결과물 입력\n"
         "5. Agent가 Task Node Chain으로 변환"
     )
@@ -112,7 +114,7 @@ render_hero(APP_NAME)
 st.markdown("### 1️⃣ 프로젝트 입력")
 cbtn1, cbtn2 = st.columns([1, 1])
 with cbtn1:
-    st.button("📋 첫 자취방 입주 예시 불러오기", on_click=load_example, use_container_width=True)
+    st.button("📋 사내 워크숍 기획 예시 불러오기", on_click=load_example, use_container_width=True)
 with cbtn2:
     generate = st.button("🔗 Task Chain 생성하기", type="primary", use_container_width=True)
 
@@ -141,7 +143,7 @@ if generate:
             st.session_state.final_output.strip(),
         ]
     ):
-        st.warning("입력값이 비어 있습니다. '첫 자취방 입주 예시 불러오기'를 눌러 시작해 보세요.")
+        st.warning("입력값이 비어 있습니다. '사내 워크숍 기획 예시 불러오기'를 눌러 시작해 보세요.")
     else:
         with st.spinner("프로젝트를 Task Node Chain으로 변환 중..."):
             chain, source = generate_chain(
@@ -155,7 +157,10 @@ if generate:
         st.session_state.selected_node = chain.nodes[0].node_id if chain.nodes else None
         st.session_state.swapped = False
         st.session_state.swap_before = None
+        st.session_state.swap_after = None
+        st.session_state.swap_situation = None
         st.session_state.swap_impact = None
+        st.session_state.pending_select = None
 
 
 # ---------------------------------------------------------------------------
@@ -207,51 +212,77 @@ if chain is not None:
     render_philosophy()
 
     # -----------------------------------------------------------------------
-    # Node 교체 예시
+    # Node 교체 예시 (체인의 swappable Node를 자동으로 찾아 작동 — demo/LLM 공통)
     # -----------------------------------------------------------------------
-    st.divider()
-    st.markdown("### 3️⃣ Node 교체 예시 (동일 Output Interface 유지)")
-    st.markdown(
-        "> 사용자 상황: *“인터넷은 이미 설치되어 있어서 인터넷 설치 계획은 필요 없어. "
-        "대신 입주 청소를 직접 해야 해.”*"
+    swap_target = next(
+        (n for n in chain.nodes if n.is_swappable and n.swap_candidates), None
     )
+    if swap_target is not None:
+        st.divider()
+        st.markdown("### 3️⃣ Node 교체 예시 (동일 Output Interface 유지)")
 
-    target = chain.get_node("N6")
-    if target is None:
-        st.caption("이 Chain에는 교체 예시 대상(N6)이 없습니다.")
-    else:
-        # 교체 전 Before 표시는 스냅샷이 있으면 그것을, 없으면 현재 N6를 사용
-        before_name, before_out = (
-            st.session_state.swap_before
-            if st.session_state.swap_before
-            else (target.node_name, target.output_name)
-        )
-        repl_preview = get_cleaning_plan_node()
+        if st.session_state.swapped and st.session_state.swap_before:
+            before_name, before_out = st.session_state.swap_before
+            after_name, after_out = st.session_state.swap_after
+            situation = st.session_state.swap_situation or ""
+        else:
+            sc = swap_target.swap_candidates[0]
+            before_name, before_out = swap_target.node_name, swap_target.output_name
+            after_name = sc.candidate_name
+            after_out = sc.output_name or swap_target.output_name
+            situation = sc.when_to_use
+
+        if situation:
+            st.markdown(f"> 상황 변화 예시: *{situation}*")
+
+        nid = swap_target.node_id
         cprev, cnext = st.columns(2)
         with cprev:
             st.markdown("**Before**")
-            st.markdown(f"`N6` {before_name}  \n결과물(Output): **{before_out}**")
+            st.markdown(f"`{nid}` {before_name}  \n결과물(Output): **{before_out}**")
         with cnext:
             st.markdown("**After**")
-            st.markdown(
-                f"`N6` {repl_preview['node_name']}  \n"
-                f"결과물(Output): **{repl_preview['output_name']}**"
-            )
+            st.markdown(f"`{nid}` {after_name}  \n결과물(Output): **{after_out}**")
 
         if not st.session_state.swapped and st.button(
             "🔄 Node 교체 예시 실행", use_container_width=True
         ):
-            st.session_state.swap_before = (target.node_name, target.output_name)
-            replacement = TaskNode.model_validate(get_cleaning_plan_node())
-            updated, impact = swap_node(chain, "N6", replacement)
+            sc = swap_target.swap_candidates[0]
+            new_out = sc.output_name or swap_target.output_name
+            # 교체 Node를 구성한다. 동일 Output Interface를 유지하므로
+            # output_name/output_schema는 기존 Node 것을 그대로 가져온다.
+            replacement = TaskNode(
+                node_id=swap_target.node_id,
+                node_name=sc.candidate_name,
+                goal=f"'{sc.when_to_use}' 상황에 맞춰 동일한 결과물({new_out})을 생성한다.",
+                required_inputs=list(swap_target.required_inputs),
+                output_name=new_out,
+                output_schema=dict(swap_target.output_schema),
+                task_summary=swap_target.task_summary,
+                done_condition=swap_target.done_condition,
+                next_node_id=swap_target.next_node_id,
+                is_swappable=True,
+                swap_candidates=[
+                    SwapCandidate(
+                        candidate_name=swap_target.node_name,
+                        when_to_use="원래 방식으로 되돌릴 때",
+                        same_output_interface=True,
+                        output_name=swap_target.output_name,
+                    )
+                ],
+            )
+            updated, impact = swap_node(chain, swap_target.node_id, replacement)
             st.session_state.chain = updated
             st.session_state.swapped = True
+            st.session_state.swap_before = (swap_target.node_name, swap_target.output_name)
+            st.session_state.swap_after = (sc.candidate_name, new_out)
+            st.session_state.swap_situation = sc.when_to_use
             st.session_state.swap_impact = build_impact_text(impact)
-            st.session_state.pending_select = "N6"  # 다음 run에서 N6 상세를 표시
+            st.session_state.pending_select = swap_target.node_id
             st.rerun()
 
         if st.session_state.swapped:
-            st.success("Node 6 has been swapped. — 교체가 적용되었습니다.")
+            st.success("Node가 교체되었습니다. — 동일 Output Interface 유지로 뒤쪽 Chain은 그대로입니다.")
             st.code(st.session_state.swap_impact, language="text")
 
 else:

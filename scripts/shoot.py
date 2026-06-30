@@ -36,7 +36,7 @@ with sync_playwright() as p:
     page.goto(URL, wait_until="networkidle")
     time.sleep(4)
 
-    click_button(page, "첫 자취방 입주 예시 불러오기")
+    click_button(page, "사내 워크숍 기획 예시 불러오기")
     time.sleep(2)
     click_button(page, "Task Chain 생성하기")
     time.sleep(5)
